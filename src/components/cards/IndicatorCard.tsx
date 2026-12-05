@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 type IndicatorCardProps = {
   icon: LucideIcon
-  title: string
+  title: ReactNode
   description: string
   children: ReactNode
 }

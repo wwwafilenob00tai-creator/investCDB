@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { AppShell } from './components/layout/AppShell.tsx'
+import { SplashScreen } from './components/layout/SplashScreen.tsx'
 import { InstallHint } from './components/feedback/InstallHint.tsx'
 import { Toast } from './components/feedback/Toast.tsx'
 import { TabNav, type AppPage } from './components/navigation/TabNav.tsx'
@@ -38,6 +39,15 @@ function isIos(): boolean {
 export default function App() {
   const { capital, cdiPercent, indicators, cdiAnnual, setCapital, setCdiPercent, saveIndicators } =
     useInvestStore()
+
+  // A Splash Screen aparece apenas na inicialização do aplicativo. Ela nunca
+  // é reexecutada ao alternar entre as abas internas, pois vive neste nível
+  // (acima da navegação) e é desmontada ao terminar.
+  const [splashPhase, setSplashPhase] = useState<'active' | 'leaving' | 'hidden'>('active')
+  const handleSplashReveal = useCallback(() => {
+    setSplashPhase((current) => (current === 'active' ? 'leaving' : current))
+  }, [])
+  const handleSplashFinished = useCallback(() => setSplashPhase('hidden'), [])
 
   const [page, setPage] = useState<AppPage>('calculator')
   const [toast, setToast] = useState<ToastState | null>(null)
@@ -155,24 +165,29 @@ export default function App() {
 
   return (
     <>
-      <AppShell nav={<TabNav page={page} onChange={setPage} />}>
-        {showInstallHint ? (
-          <InstallHint ios={iosInstall} canInstall={canInstall} onInstall={handleInstall} onDismiss={handleDismissInstall} />
-        ) : null}
-        {page === 'calculator' ? (
-          <CalculatorPage
-            capital={capital}
-            cdiPercent={cdiPercent}
-            cdiDailyPercent={indicators.cdiDailyPercent}
-            cdiAnnual={cdiAnnual}
-            cdiReference={indicators.cdiReference}
-            onCapital={setCapital}
-            onCdiPercent={setCdiPercent}
-          />
-        ) : (
-          <SettingsPage indicators={indicators} onSave={handleSaveIndicators} />
-        )}
-      </AppShell>
+      {splashPhase !== 'hidden' ? (
+        <SplashScreen onReveal={handleSplashReveal} onFinished={handleSplashFinished} />
+      ) : null}
+      {splashPhase !== 'active' ? (
+        <AppShell nav={<TabNav page={page} onChange={setPage} />}>
+          {showInstallHint ? (
+            <InstallHint ios={iosInstall} canInstall={canInstall} onInstall={handleInstall} onDismiss={handleDismissInstall} />
+          ) : null}
+          {page === 'calculator' ? (
+            <CalculatorPage
+              capital={capital}
+              cdiPercent={cdiPercent}
+              cdiDailyPercent={indicators.cdiDailyPercent}
+              cdiAnnual={cdiAnnual}
+              cdiReference={indicators.cdiReference}
+              onCapital={setCapital}
+              onCdiPercent={setCdiPercent}
+            />
+          ) : (
+            <SettingsPage indicators={indicators} onSave={handleSaveIndicators} />
+          )}
+        </AppShell>
+      ) : null}
       <Toast
         message={activeToast?.message ?? null}
         actionLabel={activeToast?.actionLabel}
